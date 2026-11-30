@@ -40,7 +40,7 @@ export function Report({ p, onSeek }: { p: ProjectDTO; onSeek: (t: number) => vo
         </div>
       </div>
 
-      {!local && (a.scenes.length > 0 || a.objects.length > 0 || a.onScreenText.length > 0 || a.people.length > 0) && (
+      {(a.scenes.length > 0 || a.objects.length > 0 || a.onScreenText.length > 0 || a.people.length > 0) && (
         <div className="card card-pad space-y-5">
           <h3 className="flex items-center gap-2 text-base font-semibold"><Eye className="h-4 w-4 text-fg-mute" />Análise visual</h3>
           {a.scenes.length > 0 && <Block title="Cenas identificadas"><ul className="space-y-2">{a.scenes.map((s, i) => <li key={i} className="flex gap-2.5"><Time t={s.start} onSeek={onSeek} /><span><span className="num text-fg-mute">{fmtTime(s.start)}–{fmtTime(s.end)}</span> · {s.description}</span></li>)}</ul></Block>}
@@ -48,7 +48,7 @@ export function Report({ p, onSeek }: { p: ProjectDTO; onSeek: (t: number) => vo
             {a.people.length > 0 && <Block title="Pessoas"><Chips items={a.people} /></Block>}
             {a.objects.length > 0 && <Block title="Objetos e elementos"><Chips items={a.objects} /></Block>}
           </div>
-          {a.onScreenText.length > 0 && <Block title="Texto detectado na imagem"><ul className="space-y-1.5">{a.onScreenText.map((o, i) => <li key={i} className="flex items-center gap-2.5"><Time t={o.time} onSeek={onSeek} /><q className="text-fg">{o.text}</q></li>)}</ul></Block>}
+          {a.onScreenText.length > 0 && <Block title={`Texto detectado na imagem${p.steps.some((x) => x.id === "ocr" && x.status === "done") ? " (OCR local)" : ""}`}><ul className="space-y-1.5">{a.onScreenText.map((o, i) => <li key={i} className="flex items-center gap-2.5"><Time t={o.time} onSeek={onSeek} /><q className="text-fg">{o.text}</q></li>)}</ul></Block>}
         </div>
       )}
 

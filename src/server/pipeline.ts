@@ -9,6 +9,7 @@ import { analyzeAudio, detectScenes, extractFrames, makeThumbnail, pickFrameTime
 import { inspectMetadata } from "./metadata/inspect";
 import { cleanVideo } from "./metadata/clean";
 import { transcribeVideo } from "./ai/transcribe";
+import { ocrAvailable, ocrFrames, type OcrLine } from "./ai/ocr";
 import { analyzeVideo, generateContent, mergeContent, resolveLanguage } from "./ai/engine";
 import { computeScoring, computeSignalStats } from "./scoring";
 import { getPlatformRules } from "./platforms";
@@ -22,6 +23,7 @@ const STEP_DEFS: { id: string; label: string; weight: number }[] = [
   { id: "scenes", label: "Detectando cenas e cortes", weight: 14 },
   { id: "audio", label: "Analisando áudio (loudness e silêncio)", weight: 10 },
   { id: "frames", label: "Extraindo quadros-chave", weight: 6 },
+  { id: "ocr", label: "Lendo texto na tela (OCR local)", weight: 5 },
   { id: "transcribe", label: "Transcrevendo a fala", weight: 14 },
   { id: "analysis", label: "Analisando conteúdo com IA multimodal", weight: 18 },
   { id: "content", label: "Gerando títulos, legendas, hashtags e CTAs", weight: 14 },
@@ -136,23 +138,29 @@ export async function processProject(projectId: string, signal: AbortSignal) {
     const frames = (await run.step("frames", async () => extractFrames(original, pickFrameTimes(info.duration, cuts, 12), path.join(dir, "frames"), signal)))!;
     if (!frames.length) throw new Error("Não foi possível extrair quadros do vídeo.");
 
-    const transcript = (await run.step("transcribe", (p) => {
-      p(0.1, "Enviando áudio para transcrição…");
-      return transcribeVideo(original, path.join(work, "audio"), info.hasAudio, signal);
-    }, info.hasAudio ? {} : { skipIf: "Vídeo sem áudio" })) ?? null;
+    const ocrAv = ocrAvailable();
+    const ocr = await run.step("ocr", async (p) => {
+      const lines = await ocrFrames(frames.map((f) => ({ t: f.t, file: f.ocrFile })), signal, (d, n) => p(d / n, `${d}/${n} quadros`));
+      const st = run.steps.find((x) => x.id === "ocr")!;
+      st.detail = lines.length ? `${lines.length} trecho(s) de texto encontrados` : "Nenhum texto legível";
+      return lines;
+    }, ocrAv.ok ? {} : { skipIf: ocrAv.detail });
+    for (const f of frames) fs.rmSync(f.ocrFile, { force: true }); // quadros de OCR são temporários
+
+    const transcript = (await run.step("transcribe", (p) => transcribeVideo(original, path.join(work, "audio"), info.hasAudio, signal, p), info.hasAudio ? {} : { skipIf: "Vídeo sem áudio" })) ?? null;
     if (transcript && transcript.status === "unavailable") warnings.push(transcript.message!);
     if (transcript && transcript.status === "error") warnings.push(transcript.message!);
     const trStep = run.steps.find((s) => s.id === "transcribe")!;
-    if (transcript?.status === "unavailable") { trStep.status = "skipped"; trStep.detail = "Não configurada (TRANSCRIBE_API_KEY)"; }
+    if (transcript?.status === "unavailable") { trStep.status = "skipped"; trStep.detail = "Não configurada (instale o faster-whisper ou defina TRANSCRIBE_API_KEY)"; }
     else if (transcript?.status === "no_speech") trStep.detail = transcript.message;
-    else if (transcript?.status === "ok") trStep.detail = `${transcript.wordCount} palavras · idioma ${transcript.language}`;
+    else if (transcript?.status === "ok") trStep.detail = `${transcript.wordCount} palavras · idioma ${transcript.language} · ${transcript.provider ?? ""}`;
 
     const stats = computeSignalStats(cuts, info.duration);
     const signals: Signals = { cuts, ...stats, audio: audio ?? null, frames: frames.map((f) => ({ t: f.t, name: path.basename(f.file) })) };
     updateProject(projectId, { signals, transcript });
 
     const analysisRes = (await run.step("analysis", async () => {
-      const r = await analyzeVideo({ name: row.name, info, signals, transcript, frames, platforms: plats, instructions: opts.instructions, signal });
+      const r = await analyzeVideo({ name: row.name, info, signals, transcript, frames, ocr: ocrAv.ok ? (ocr as OcrLine[] | undefined) ?? [] : undefined, platforms: plats, instructions: opts.instructions, signal });
       if (r.warning) warnings.push(r.warning);
       return r;
     }))!;

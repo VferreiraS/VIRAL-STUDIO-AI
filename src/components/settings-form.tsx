@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, Download, KeyRound, LogOut, ShieldAlert, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, Download, ExternalLink, KeyRound, LogOut, ShieldAlert, Trash2, XCircle } from "lucide-react";
 import { api, cn } from "@/lib/format";
 import { PLATFORMS } from "@/lib/platforms-meta";
 import { Dialog, Spinner } from "./ui/primitives";
@@ -10,8 +10,22 @@ import { useToast } from "./toast";
 
 type Props = {
   user: { name: string; email: string; settings: { defaultPlatform: string; contentLanguage: string; retentionDays: number } };
-  system: { ffmpeg: string | null; ai: { configured: boolean; model: string | null }; transcription: { configured: boolean; model: string | null; host: string }; rulesReviewed: string; maxUploadMb: number; maxDurationMin: number };
+  system: {
+    ffmpeg: string | null; exiftool: string | null; ocr: { ok: boolean; detail: string };
+    transcription: { mode: "local" | "api" | "none"; label: string; detail: string };
+    llm: { configured: boolean; provider: "anthropic" | "openai" | null; model: string | null; host: string | null; vision: boolean };
+    rulesReviewed: string; maxUploadMb: number; maxDurationMin: number;
+  };
 };
+
+const CREDITS: [string, string, string, string][] = [
+  ["FFmpeg", "FFmpeg/FFmpeg", "Cenas, áudio, quadros, limpeza e remux", "LGPL/GPL"],
+  ["ExifTool", "exiftool/exiftool", "Leitura e verificação de EXIF/XMP/IPTC/QuickTime", "Perl/GPL"],
+  ["faster-whisper", "SYSTRAN/faster-whisper", "Transcrição local (o áudio não sai do servidor)", "MIT"],
+  ["Tesseract", "tesseract-ocr/tesseract", "OCR do texto na tela (via tesseract.js)", "Apache-2.0"],
+  ["Ollama / llama.cpp / vLLM", "ollama/ollama", "IA local ou autohospedada via API compatível com OpenAI", "MIT/Apache-2.0"],
+  ["Next.js", "vercel/next.js", "Interface e servidor", "MIT"],
+];
 
 const RETENTION = [[7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [0, "Até eu excluir"]] as const;
 
@@ -95,10 +109,25 @@ export function SettingsForm({ user, system }: Props) {
         <p className="mt-1 text-sm text-fg-dim">Configuradas por variáveis de ambiente no servidor — as chaves nunca chegam ao navegador.</p>
         <ul className="mt-2 divide-y divide-white/[0.06]">
           <Row ok={!!system.ffmpeg} label="FFmpeg / FFprobe" detail={system.ffmpeg ?? "Não encontrado. Instale o FFmpeg ou defina FFMPEG_PATH."} />
-          <Row ok={system.ai.configured} label="IA multimodal (Anthropic)" detail={system.ai.configured ? `Ativa · modelo ${system.ai.model}` : "Desativada. Defina ANTHROPIC_API_KEY para análise visual, nota qualitativa e geração de títulos/legendas. Sem ela, usa-se apenas o motor local básico."} />
-          <Row ok={system.transcription.configured} label="Transcrição de áudio" detail={system.transcription.configured ? `Ativa · ${system.transcription.host} · ${system.transcription.model}` : "Desativada. Defina TRANSCRIBE_API_KEY (OpenAI Whisper ou compatível, como Groq)."} />
+          <Row ok={!!system.exiftool} label="ExifTool (metadados)" detail={system.exiftool ? `Versão ${system.exiftool} · segunda verificação independente antes e depois da limpeza` : "Indisponível (requer Perl). A inspeção continua com FFprobe e leitura de atoms."} />
+          <Row ok={system.llm.configured} label="IA multimodal" detail={system.llm.configured ? `${system.llm.provider === "anthropic" ? "Anthropic" : "Servidor compatível com OpenAI"} · ${system.llm.model}${system.llm.provider === "openai" ? ` · ${system.llm.host}${system.llm.vision ? "" : " · sem imagens"}` : ""}` : "Desativada. Defina ANTHROPIC_API_KEY ou OPENAI_COMPAT_BASE_URL + OPENAI_COMPAT_MODEL (Ollama, vLLM, Groq, OpenRouter, Gemini…)."} />
+          <Row ok={system.transcription.mode !== "none"} label={`Transcrição de áudio — ${system.transcription.label}`} detail={system.transcription.detail} />
+          <Row ok={system.ocr.ok} label="OCR do texto na tela" detail={system.ocr.detail} />
           <Row ok label="Regras das plataformas" detail={`Revisadas em ${system.rulesReviewed}. Edite src/config/platforms.json ou DATA_DIR/platform-rules.json para atualizar sem alterar o código.`} />
           <Row ok label="Limites" detail={`Até ${system.maxUploadMb} MB e ${system.maxDurationMin} min por vídeo.`} />
+        </ul>
+      </section>
+
+      <section className="card card-pad" id="creditos">
+        <h2 className="text-base font-semibold">Projetos open-source em uso</h2>
+        <p className="mt-1 text-sm text-fg-dim">O Viral Studio AI é construído sobre projetos públicos do GitHub.</p>
+        <ul className="mt-3 divide-y divide-white/[0.06]">
+          {CREDITS.map(([name, repo, what, lic]) => (
+            <li key={name}><a href={`https://github.com/${repo}`} target="_blank" rel="noopener noreferrer" className="flex min-h-[56px] items-center gap-3 py-2.5 active:opacity-70">
+              <div className="min-w-0 flex-1"><div className="text-sm font-medium">{name} <span className="num ml-1 text-[11px] font-normal text-fg-mute">{repo}</span></div><div className="text-xs text-fg-mute">{what}</div></div>
+              <span className="chip shrink-0 !text-[10.5px]">{lic}</span><ExternalLink className="h-4 w-4 shrink-0 text-fg-mute" />
+            </a></li>
+          ))}
         </ul>
       </section>
 

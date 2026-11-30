@@ -1,0 +1,2 @@
+# Transcrição local opcional (sem API paga): python3 -m venv .venv && .venv/bin/pip install -r requirements-local.txt
+faster-whisper>=1.1

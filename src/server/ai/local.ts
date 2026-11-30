@@ -2,7 +2,7 @@ import type { Analysis, PlatformContent, Rating, Signals, Transcript } from "@/l
 import type { MediaInfo } from "../media/probe";
 import type { PlatformRule } from "../platforms";
 import { fmt } from "../platforms";
-import { toHashtag } from "./keywords";
+import { extractKeywords, toHashtag } from "./keywords";
 
 /**
  * Motor local (sem IA): usa APENAS sinais reais medidos pelo FFmpeg e a transcrição (se houver).
@@ -10,20 +10,23 @@ import { toHashtag } from "./keywords";
  */
 const emptyRating = (): Rating => ({ score: 5, strengths: [], weaknesses: [], improvements: [] });
 
-export function localAnalysis(opts: { name: string; info: MediaInfo; signals: Pick<Signals, "shotCount" | "avgShotLength" | "cuts" | "cutsPerMinute">; transcript: Transcript | null }): Analysis {
+export function localAnalysis(opts: { name: string; info: MediaInfo; signals: Pick<Signals, "shotCount" | "avgShotLength" | "cuts" | "cutsPerMinute">; transcript: Transcript | null; ocr?: { time: number; text: string }[] }): Analysis {
   const { info, signals, transcript, name } = opts;
-  const topics = transcript?.keywords.slice(0, 3).map((k) => k.term) ?? [];
-  const subject = topics[0] ?? cleanName(name);
+  const ocr = opts.ocr ?? [];
+  const ocrTopics = extractKeywords(ocr.map((o) => o.text).join(". "), transcript?.language, 3).map((k) => k.term);
+  const topics = (transcript?.keywords.slice(0, 3).map((k) => k.term) ?? []).concat(ocrTopics).slice(0, 3);
+  const subject = topicFromOcr(ocr) ?? topics[0] ?? cleanName(name);
   const bits = [
     `Vídeo ${info.aspect} de ${fmt(info.duration)} com ${signals.shotCount} plano(s).`,
+    ocr.length ? `Texto na tela: “${ocr.slice(0, 3).map((o) => o.text).join(" · ").slice(0, 160)}”.` : "",
     transcript?.status === "ok" ? `Fala em ${transcript.language ?? "idioma não identificado"}; temas recorrentes: ${topics.join(", ") || "n/d"}.` : "Sem transcrição disponível.",
     "Análise visual detalhada requer a IA multimodal (não configurada ou indisponível nesta execução).",
   ];
   return {
     engine: "local",
-    summary: bits.join(" "),
+    summary: bits.filter(Boolean).join(" "),
     mainSubject: subject, niche: topics[1] ?? "não identificado sem IA", audience: "não avaliado sem IA", tone: "não avaliado sem IA", style: "não avaliado sem IA",
-    people: [], objects: [], scenes: [], onScreenText: [], events: [], curiosityElements: [], dropoffRisks: [],
+    people: [], objects: [], scenes: [], onScreenText: ocr, events: [], curiosityElements: [], dropoffRisks: [],
     keyMoments: signals.cuts.sort((a, b) => b.score - a.score).slice(0, 4).sort((a, b) => a.t - b.t).map((c) => ({ time: c.t, label: "Mudança de cena", why: `Corte detectado (intensidade ${(c.score * 100).toFixed(0)}%)` })),
     retentionAnalysis: "Estimativa baseada apenas em duração, ritmo de cortes e silêncio.",
     ratings: { hook: emptyRating(), clarity: emptyRating(), pacing: emptyRating(), retention: emptyRating(), interest: emptyRating(), shareability: emptyRating() },
@@ -46,6 +49,15 @@ const shuffle = <T,>(arr: T[], rnd: () => number) => {
   return a;
 };
 
+/** Título que aparece na tela (sequência inicial de palavras em CAIXA ALTA, ou as 4 primeiras palavras) vira o tema do vídeo. */
+export function topicFromOcr(ocr: { text: string }[]): string | null {
+  for (const o of ocr) {
+    const up = o.text.match(/^((?:\p{Lu}{2,}\s+){1,4})/u)?.[1]?.trim();
+    const t = (up && up.split(/\s+/).length >= 2 ? up : o.text.split(/\s+/).slice(0, 4).join(" ")).trim();
+    if (t.length >= 6) return t.toLowerCase().replace(/(^|\s)(\p{L})/gu, (_m, a, b) => a + b.toUpperCase());
+  }
+  return null;
+}
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function localContent(opts: { analysis: Analysis; transcript: Transcript | null; name: string; platform: PlatformRule; lang: string; seed: number }): PlatformContent {
@@ -53,7 +65,7 @@ export function localContent(opts: { analysis: Analysis; transcript: Transcript 
   const en = opts.lang.startsWith("en");
   const rnd = mulberry32(seed);
   const topic = cap(analysis.mainSubject || cleanName(opts.name));
-  const kws = transcript?.keywords.map((k) => k.term) ?? [];
+  const kws = [...(transcript?.keywords.map((k) => k.term) ?? []), ...extractKeywords(analysis.onScreenText.map((o) => o.text).join(". "), transcript?.language, 6).map((k) => k.term)];
 
   const titlesPt = [
     `${topic}: o essencial, direto ao ponto`, `Como ${topic.toLowerCase()} funciona na prática`, `${topic} em poucos segundos`,

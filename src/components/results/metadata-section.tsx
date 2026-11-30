@@ -19,7 +19,7 @@ export function MetadataSection({ p }: { p: ProjectDTO }) {
   return (
     <div className="card card-pad space-y-5">
       <div className="flex items-start justify-between gap-3">
-        <div><h3 className="flex items-center gap-2 text-base font-semibold"><Fingerprint className="h-4 w-4 text-fg-mute" />Limpeza de metadados</h3><p className="mt-1 text-xs text-fg-mute">Inspeção real com FFprobe + leitura estrutural do arquivo (atoms MP4/MOV, XMP, EXIF, IPTC).</p></div>
+        <div><h3 className="flex items-center gap-2 text-base font-semibold"><Fingerprint className="h-4 w-4 text-fg-mute" />Limpeza de metadados</h3><p className="mt-1 text-xs text-fg-mute">Inspeção real e verificação independente: {before.tools?.length ? before.tools.join(" · ") : "FFprobe · leitura de atoms"} (EXIF, XMP, IPTC, QuickTime).</p></div>
         {rep && <span className={`chip ${rep.remaining.length ? "!border-warn/30 !text-warn" : "!border-ok/30 !bg-ok/10 !text-ok"}`}>{rep.remaining.length ? <CircleAlert className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}{rep.remaining.length ? "Verificação com pendências" : "Verificado"}</span>}
       </div>
 

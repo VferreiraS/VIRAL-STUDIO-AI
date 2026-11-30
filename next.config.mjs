@@ -17,7 +17,7 @@ const csp = [
 export default {
   poweredByHeader: false,
   reactStrictMode: true,
-  serverExternalPackages: ["better-sqlite3", "bcryptjs"],
+  serverExternalPackages: ["better-sqlite3", "bcryptjs", "exiftool-vendored", "exiftool-vendored.pl", "batch-cluster", "tesseract.js"],
   experimental: { serverActions: { bodySizeLimit: "1mb" } },
   async headers() {
     return [

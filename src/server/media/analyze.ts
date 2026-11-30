@@ -117,15 +117,22 @@ export function pickFrameTimes(duration: number, cuts: SceneCut[], max = 12): nu
 
 export async function extractFrames(file: string, times: number[], outDir: string, signal?: AbortSignal) {
   fs.mkdirSync(outDir, { recursive: true });
-  const out: { t: number; file: string }[] = [];
+  const out: { t: number; file: string; ocrFile: string }[] = [];
   for (let i = 0; i < times.length; i++) {
-    const f = path.join(outDir, `frame_${String(i).padStart(2, "0")}.jpg`);
+    const n = String(i).padStart(2, "0");
+    const f = path.join(outDir, `frame_${n}.jpg`);
+    const ocrFile = path.join(outDir, `ocr_${n}.jpg`);
+    // uma única decodificação gera 2 saídas: 768 px (para a IA) e 1280 px (para o OCR ler texto pequeno)
     const r = await run(
       config.ffmpeg,
-      ["-v", "error", "-nostdin", ...SAFE_INPUT, "-ss", String(times[i]), "-i", file, "-frames:v", "1", "-an", "-vf", "scale='min(768,iw)':-2", "-q:v", "4", "-y", f],
+      [
+        "-v", "error", "-nostdin", ...SAFE_INPUT, "-ss", String(times[i]), "-i", file, "-an",
+        "-filter_complex", "[0:v]split=2[a][b];[a]scale='min(768,iw)':-2[s];[b]scale='min(1280,iw)':-2[l]",
+        "-map", "[s]", "-frames:v", "1", "-q:v", "4", "-y", f, "-map", "[l]", "-frames:v", "1", "-q:v", "3", "-y", ocrFile,
+      ],
       base(signal, 120_000),
     );
-    if (r.code === 0 && fs.existsSync(f) && fs.statSync(f).size > 0) out.push({ t: times[i], file: f });
+    if (r.code === 0 && fs.existsSync(f) && fs.statSync(f).size > 0) out.push({ t: times[i], file: f, ocrFile });
   }
   return out;
 }
@@ -139,22 +146,20 @@ export async function makeThumbnail(file: string, at: number, outFile: string, s
   if (r.code !== 0 || !fs.existsSync(outFile)) throw new Error("Falha ao gerar miniatura");
 }
 
-/** Extrai o áudio em segmentos mono 16 kHz (MP3 32 kbps ≈ 14 MB/h) para a API de transcrição. */
-export async function extractAudioSegments(file: string, outDir: string, segmentSec: number, signal?: AbortSignal) {
+/** Extrai o áudio em segmentos mono 16 kHz: MP3 32 kbps (≈14 MB/h) para APIs, ou WAV PCM para o Whisper local. */
+export async function extractAudioSegments(file: string, outDir: string, segmentSec: number, signal?: AbortSignal, format: "mp3" | "wav" = "mp3") {
   fs.mkdirSync(outDir, { recursive: true });
-  const pattern = path.join(outDir, "seg_%03d.mp3");
+  const pattern = path.join(outDir, `seg_%03d.${format}`);
+  const codec = format === "wav" ? ["-c:a", "pcm_s16le"] : ["-c:a", "libmp3lame", "-b:a", "32k"];
   const r = await run(
     config.ffmpeg,
-    [
-      "-v", "error", "-nostdin", ...SAFE_INPUT, "-i", file, "-vn", "-sn", "-dn", "-ac", "1", "-ar", "16000",
-      "-c:a", "libmp3lame", "-b:a", "32k", "-f", "segment", "-segment_time", String(segmentSec), "-reset_timestamps", "1", "-y", pattern,
-    ],
+    ["-v", "error", "-nostdin", ...SAFE_INPUT, "-i", file, "-vn", "-sn", "-dn", "-ac", "1", "-ar", "16000", ...codec, "-f", "segment", "-segment_time", String(segmentSec), "-reset_timestamps", "1", "-y", pattern],
     base(signal),
   );
   if (r.code !== 0) throw new Error("Falha ao extrair o áudio: " + r.stderr.slice(-200));
   return fs
     .readdirSync(outDir)
-    .filter((f) => f.startsWith("seg_"))
+    .filter((f) => f.startsWith("seg_") && f.endsWith("." + format))
     .sort()
     .map((f, i) => ({ file: path.join(outDir, f), offset: i * segmentSec }));
 }

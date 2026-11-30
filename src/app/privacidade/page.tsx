@@ -20,7 +20,7 @@ export default function Privacy() {
         <p>Todos os vídeos são privados e acessíveis somente pela sua conta. Os arquivos ficam no armazenamento do servidor, fora de qualquer pasta pública.</p>
       </S>
       <S t="Compartilhamento com terceiros">
-        <p>Para a análise criativa, quadros do vídeo e o texto transcrito são enviados ao provedor de IA configurado pelo operador (por padrão, Anthropic). O <b>áudio</b> é enviado ao provedor de transcrição configurado (por padrão, API compatível com OpenAI Whisper). Esses envios só ocorrem quando o operador ativa as integrações; sem elas, nada sai do servidor. O arquivo de vídeo completo nunca é enviado a terceiros.</p>
+        <p>Para a análise criativa, quadros do vídeo e o texto transcrito são enviados ao provedor de IA configurado pelo operador (por padrão, Anthropic). A transcrição pode ser feita <b>localmente no servidor</b> (faster-whisper — o áudio não sai da máquina) ou, se o operador preferir, por uma API de transcrição (OpenAI Whisper ou compatível), caso em que o áudio é enviado a esse provedor. O OCR do texto na tela e a leitura de metadados (ExifTool) são sempre locais. Os envios a terceiros só ocorrem quando o operador ativa essas integrações. O arquivo de vídeo completo nunca é enviado a terceiros.</p>
       </S>
       <S t="Retenção e exclusão">
         <p>Você escolhe em Configurações por quanto tempo guardamos os arquivos de vídeo (7, 30, 90 dias ou até excluir). Ao vencer, original e versão limpa são removidos automaticamente. Você pode excluir projetos, todos os vídeos ou a conta inteira a qualquer momento; os arquivos são sobrescritos e apagados na hora (em armazenamento SSD/cópia-na-escrita a sobrescrita é melhor esforço).</p>

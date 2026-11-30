@@ -43,6 +43,25 @@ http.createServer((req, res) => {
       res.writeHead(200, { "content-type": "application/json" });
       return res.end(JSON.stringify({ id: "msg_x", type: "message", role: "assistant", model: j.model, stop_reason: "tool_use", content: [{ type: "tool_use", id: "tu_1", name: tool.name, input }], usage: { input_tokens: 100, output_tokens: 50 } }));
     }
+    if (req.url.startsWith("/v1/chat/completions") || req.url.startsWith("/chat/completions")) {
+      const j = JSON.parse(body.toString());
+      const noTools = process.env.MOCK_NO_TOOLS === "1";
+      seen.messages.push({ compat: true, model: j.model, tools: !!j.tools, auth: req.headers.authorization ?? null, images: JSON.stringify(j.messages).split('"image_url"').length - 1, json_mode: j.response_format?.type ?? null });
+      if (j.tools && noTools) { res.writeHead(400, { "content-type": "application/json" }); return res.end(JSON.stringify({ error: { message: "tools not supported" } })); }
+      let name, input;
+      const sys = String(j.messages[0].content);
+      const wantsAnalysis = j.tools ? j.tools[0].function.name === "submit_analysis" : sys.includes('"retentionAnalysis"');
+      if (wantsAnalysis) { name = "submit_analysis"; input = analysis(); for (const k of Object.keys(input.ratings)) input.ratings[k].score *= process.env.MOCK_SCALE100 === "1" ? 10 : 1; }
+      else {
+        name = "submit_content";
+        const schema = j.tools ? j.tools[0].function.parameters : JSON.parse(sys.slice(sys.indexOf('{"type"')));
+        const props = schema.properties.platforms.properties;
+        input = { platforms: Object.fromEntries(Object.entries(props).map(([pid, sch]) => [pid, perPlatform(pid, Object.keys(sch.properties))])) };
+      }
+      const message = j.tools ? { role: "assistant", content: null, tool_calls: [{ id: "call_1", type: "function", function: { name, arguments: JSON.stringify(input) } }] } : { role: "assistant", content: "```json\n" + JSON.stringify(input) + "\n```" };
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(JSON.stringify({ id: "x", model: j.model, choices: [{ index: 0, message, finish_reason: "stop" }], usage: { prompt_tokens: 10, completion_tokens: 5 } }));
+    }
     if (req.url.startsWith("/audio/transcriptions")) {
       seen.transcriptions++;
       res.writeHead(200, { "content-type": "application/json" });

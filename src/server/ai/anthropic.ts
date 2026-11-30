@@ -18,7 +18,7 @@ export type ImageBlock = { mediaType: "image/jpeg"; data: string };
  * Chama o modelo forçando saída estruturada via tool use e valida com Zod.
  * Em caso de JSON fora do schema, faz UMA nova tentativa informando o erro ao modelo.
  */
-export async function callStructured<S extends z.ZodTypeAny>(opts: {
+export async function callAnthropic<S extends z.ZodTypeAny>(opts: {
   system: string;
   text: string;
   images?: { label: string; image: ImageBlock }[];

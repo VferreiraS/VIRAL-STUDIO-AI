@@ -3,6 +3,8 @@ const STOP: Record<string, string> = {
   en: "the a an and or but if then so of to in on at by for with about from as is are was were be been being am i you he she it we they me him her us them my your his its our their this that these those there here what which who whom when where why how not no yes do does did done have has had will would can could should may might just very really also than too into out up down over again more most some any all each other such only own same like get got going gonna wanna gotta know think see say said one",
   es: "el la los las un una unos unas de del al en por para con sin sobre entre hasta que se no sí pero y o como más menos muy mucho mucha pocos ya aún también solo entonces aquí allí eso esto aquello ese esa esos esas este esta estos estas aquel yo tú él ella nosotros ellos ellas me te le nos mi tu su es son fue era ser estar está están voy va vamos tiene tienen tenía tener hacer hace hizo cuando donde porque quien cual cada todo toda todos todas otro otra otros mismo bien así",
 };
+// palavras de "enchimento" que aparecem muito na fala mas não são assunto (números, ordinais, tempo, imperativos comuns)
+const FILLER = new Set("primeiro primeira primeiros primeiras segundo segunda segundos terceiro terceira três dois duas quatro cinco seis sete oito nove dez hoje agora depois antes aqui embaixo cima mostrar mostra falar fala comece começar começa use usar usa comente comentar comenta olá pessoal galera gente pessoas vamos vou vai fazer faça faz quero queria precisa precisar first second third three today now here comment watch primero segundo tercero hoy ahora aquí".split(/\s+/));
 const sets = Object.fromEntries(Object.entries(STOP).map(([k, v]) => [k, new Set(v.split(/\s+/))]));
 
 export function detectLangFromText(text: string): "pt" | "en" | "es" {
@@ -22,10 +24,10 @@ export function extractKeywords(text: string, lang?: string, limit = 12): Keywor
   const bump = (t: string, n = 1) => counts.set(t, (counts.get(t) ?? 0) + n);
   for (let i = 0; i < tokens.length; i++) {
     const w = tokens[i];
-    if (w.length < 4 || stop.has(w) || /^\d+$/.test(w)) continue;
+    if (w.length < 4 || stop.has(w) || FILLER.has(w) || /^\d+$/.test(w)) continue;
     bump(w);
     const n = tokens[i + 1];
-    if (n && n.length >= 4 && !stop.has(n) && !/^\d+$/.test(n)) bump(`${w} ${n}`, 1.5);
+    if (n && n.length >= 4 && !stop.has(n) && !FILLER.has(n) && !/^\d+$/.test(n)) bump(`${w} ${n}`, 1.5);
   }
   const arr = [...counts.entries()].filter(([t, c]) => (t.includes(" ") ? c >= 3 : c >= 1));
   // favorece termos repetidos e bigramas; remove unigramas contidos em bigramas mais fortes

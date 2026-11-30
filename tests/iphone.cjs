@@ -121,7 +121,7 @@ const phone = { ...devices["iPhone 14"], viewport: { width: 390, height: 844 } }
 
   // ── histórico e perfil/PWA ──
   await page.goto(BASE + "/history"); await page.getByText(/Hoje/i).first().waitFor(); await page.waitForTimeout(500); await shot("08-historico"); await noOverflow("histórico");
-  await page.goto(BASE + "/profile"); await page.getByText("App na Tela de Início").waitFor(); await page.waitForTimeout(500); await shot("09-perfil"); await noOverflow("perfil"); ok("histórico e perfil (com guia de instalação)");
+  await page.goto(BASE + "/profile"); await page.getByText("App na Tela de Início").waitFor(); await page.waitForTimeout(500); await shot("09-perfil"); await noOverflow("perfil"); await page.getByText("Projetos open-source em uso").scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await page.screenshot({ path: `${SHOTS}/iphone-09b-perfil-completo.png`, fullPage: true }); assert.ok(await page.getByText("ExifTool (metadados)").isVisible()); assert.ok((await page.locator("a[href^='https://github.com/']").count()) >= 5);  ok("histórico e perfil (com guia de instalação)");
 
   console.log("— PWA");
   const html = await page.content();

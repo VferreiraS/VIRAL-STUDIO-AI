@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Clock, Film, HardDrive, Layers, Sparkles, TrendingUp } from "lucide-react";
 import { getUser } from "@/server/auth";
 import { listProjects, userStats } from "@/server/projects";
-import { aiConfigured, transcriptionConfigured } from "@/server/config";
+import { integrationsStatus } from "@/server/integrations";
 import { UploadPanel } from "@/components/upload-panel";
 import { ProjectRow } from "@/components/project-card";
 import { LiveRefresh } from "@/components/live-refresh";
@@ -20,7 +20,8 @@ export default async function Dashboard() {
   const hour = new Date().getHours();
   const greet = hour < 5 ? "Boa madrugada" : hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
   const first = user.name.split(" ")[0];
-  const missing = [!aiConfigured() && "IA multimodal", !transcriptionConfigured() && "transcrição"].filter(Boolean) as string[];
+  const sys = await integrationsStatus();
+  const missing = [!sys.llm.configured && "IA multimodal", sys.transcription.mode === "none" && "transcrição"].filter(Boolean) as string[];
 
   return (
     <div className="space-y-7">
@@ -36,7 +37,7 @@ export default async function Dashboard() {
       {missing.length > 0 && (
         <Link href="/profile#integracoes" className="flex items-start gap-3 rounded-xl border border-iris/30 bg-iris/10 px-4 py-3 text-sm text-fg-dim transition hover:bg-iris/15">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-iris" />
-          <span><b className="text-fg">Modo parcial:</b> {missing.join(" e ")} não {missing.length > 1 ? "estão configuradas" : "está configurada"} neste servidor. Medições do FFmpeg e limpeza de metadados funcionam normalmente; análise criativa depende das APIs externas. <u className="underline-offset-2">Ver como ativar</u></span>
+          <span><b className="text-fg">Modo parcial:</b> {missing.join(" e ")} não {missing.length > 1 ? "estão configuradas" : "está configurada"} neste servidor. Medições do FFmpeg, OCR local, ExifTool e limpeza de metadados funcionam normalmente; a análise criativa precisa de uma IA (Anthropic ou servidor compatível com OpenAI). <u className="underline-offset-2">Ver como ativar</u></span>
         </Link>
       )}
 

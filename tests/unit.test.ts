@@ -70,3 +70,44 @@ test("validação de upload", () => {
   assert.throws(() => checkNameAndSize("a.mp4", 0), ValidationError);
   assert.throws(() => checkNameAndSize("a.mp4", 1e12), ValidationError);
 });
+
+import { tagsToFindings } from "../src/server/metadata/exiftool";
+import { cleanOcrText } from "../src/server/ai/ocr";
+import { topicFromOcr } from "../src/server/ai/local";
+test("ExifTool: converte tags em achados e ignora zeros/estrutura", () => {
+  const { findings, formats } = tagsToFindings({
+    "QuickTime:MajorBrand": "MP4", "QuickTime:CreateDate": "2026:03:01 10:20:30", "QuickTime:ModifyDate": "0000:00:00 00:00:00",
+    "Keys:GPSCoordinates": "37 deg 46' N", "Keys:Make": "Apple", "Keys:Copyright": "(c) x", "XMP-tiff:Model": "iPhone 14",
+    "Track1:HandlerDescription": "VideoHandler", "Track2:HandlerDescription": "Core Media Video", "File:FileName": "a.mp4", "System:FileSize": "1", "Track1:SampleSizes": "(Binary data 12 bytes, use -b option to extract)",
+  });
+  const by = Object.fromEntries(findings.map((f) => [f.key, f]));
+  assert.equal(by["QuickTime:CreateDate"].category, "datetime");
+  assert.equal(by["QuickTime:ModifyDate"], undefined, "data zerada não é dado pessoal");
+  assert.equal(by["Keys:GPSCoordinates"].category, "location");
+  assert.equal(by["Keys:Copyright"].level, "rights");
+  assert.equal(by["Track1:HandlerDescription"], undefined);
+  assert.ok(by["Track2:HandlerDescription"]);
+  assert.equal(by["QuickTime:MajorBrand"], undefined);
+  assert.equal(formats.xmp, true);
+  assert.equal(findings.some((f) => f.key.startsWith("File:") || f.key.startsWith("System:")), false);
+});
+test("OCR: filtra ruído e mantém texto legível", () => {
+  assert.equal(cleanOcrText("| ~ _ 1 2 3"), null);
+  assert.equal(cleanOcrText("ab"), null);
+  assert.equal(cleanOcrText("PROMOÇÃO IMPERDÍVEL 50% off"), "PROMOÇÃO IMPERDÍVEL 50% off");
+});
+test("tema pelo texto da tela", () => {
+  assert.equal(topicFromOcr([{ text: "PROMOÇÃO IMPERDIVEL 50% de desconto" }]), "Promoção Imperdivel");
+  assert.equal(topicFromOcr([{ text: "ok" }]), null);
+});
+test("palavras de enchimento não viram assunto", () => {
+  const k = extractKeywords("Primeiro, hoje vamos mostrar três dicas. Primeiro corte, segundo corte e terceiro corte de vídeo.", "pt").map((x) => x.term);
+  assert.ok(!k.includes("primeiro") && !k.includes("hoje") && !k.includes("três"));
+  assert.ok(k.some((t) => t.includes("corte")));
+});
+import { mergeRows } from "../src/server/ai/ocr";
+test("OCR: agrupa palavras em linhas e títulos quebrados em blocos, sem fundir o subtítulo", () => {
+  const P = (text: string, x0: number, y0: number, x1: number, y1: number) => ({ text, confidence: 95, bbox: { x0, y0, x1, y1 } });
+  const out = mergeRows([P("DICAS", 100, 500, 300, 560), P("DE", 320, 500, 400, 560), P("EDIÇÃO", 200, 590, 520, 688), P("Siga", 120, 736, 230, 781), P("para", 240, 736, 330, 781), P("mais", 340, 736, 420, 781)]);
+  assert.deepEqual(out.map((o) => o.text), ["DICAS DE EDIÇÃO", "Siga para mais"]);
+});

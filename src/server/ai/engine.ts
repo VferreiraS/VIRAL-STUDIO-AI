@@ -1,6 +1,7 @@
 import fs from "node:fs";
-import { aiConfigured } from "../config";
-import { callStructured } from "./anthropic";
+import { activeLlm, aiConfigured } from "../config";
+import { callStructured } from "./llm";
+import type { OcrLine } from "./ocr";
 import { ALL_CATS, AnalysisSchema, catSchemas, contentSchema, type CatKey } from "./schemas";
 import { localAnalysis, localContent } from "./local";
 import { toHashtag } from "./keywords";
@@ -12,7 +13,7 @@ const LANG_LABEL: Record<string, string> = { "pt-BR": "português do Brasil", en
 
 export const resolveLanguage = (pref: string, transcript: Transcript | null) => {
   if (pref && pref !== "auto") return pref;
-  const l = transcript?.language?.slice(0, 2);
+  const l = transcript?.status === "ok" ? transcript.language?.slice(0, 2) : undefined; // sem fala, a "detecção" de idioma é ruído
   return l === "en" ? "en" : l === "es" ? "es" : "pt-BR";
 };
 
@@ -46,15 +47,17 @@ function signalsBlock(info: MediaInfo, s: Pick<Signals, "cuts" | "audio" | "shot
 
 export type AnalyzeInput = {
   name: string; info: MediaInfo; signals: Pick<Signals, "cuts" | "audio" | "shotCount" | "avgShotLength" | "cutsPerMinute">;
-  transcript: Transcript | null; frames: { t: number; file: string }[]; platforms: PlatformRule[]; instructions?: string; signal?: AbortSignal;
+  transcript: Transcript | null; frames: { t: number; file: string }[]; ocr?: OcrLine[]; platforms: PlatformRule[]; instructions?: string; signal?: AbortSignal;
 };
 
 export async function analyzeVideo(inp: AnalyzeInput): Promise<{ analysis: Analysis; warning?: string }> {
   if (!aiConfigured()) {
-    return { analysis: localAnalysis(inp), warning: "IA multimodal não configurada (ANTHROPIC_API_KEY): análise visual, qualitativa e criativa indisponível — usando apenas medições do FFmpeg." };
+    return { analysis: localAnalysis(inp), warning: "IA multimodal não configurada (ANTHROPIC_API_KEY ou servidor compatível com OpenAI): análise visual, qualitativa e criativa indisponível — usando apenas medições do FFmpeg." };
   }
   try {
-    const images = inp.frames.map((f, i) => ({
+    const llm = activeLlm()!;
+    const pickFrames = inp.frames.length <= llm.maxImages ? inp.frames : Array.from({ length: llm.maxImages }, (_, i) => inp.frames[Math.round((i * (inp.frames.length - 1)) / (llm.maxImages - 1))]);
+    const images = pickFrames.map((f, i) => ({
       label: `Quadro ${i + 1} — instante ${f.t.toFixed(1)} s`,
       image: { mediaType: "image/jpeg" as const, data: fs.readFileSync(f.file).toString("base64") },
     }));
@@ -62,15 +65,19 @@ export async function analyzeVideo(inp: AnalyzeInput): Promise<{ analysis: Analy
       `Analise o vídeo "${inp.name}" considerando TODA a sequência de quadros acima (amostrados ao longo do vídeo, em ordem) junto com a transcrição e os sinais medidos.`,
       `Plataformas-alvo: ${inp.platforms.map((p) => p.label).join(", ")}. Gancho esperado em até ${inp.platforms[0]?.hookSeconds ?? 3} s.`,
       "", "SINAIS MEDIDOS (FFmpeg):", signalsBlock(inp.info, inp.signals), "", transcriptBlock(inp.transcript),
+      inp.ocr?.length ? `\nTEXTO NA TELA detectado por OCR local (Tesseract) — fonte confiável; não invente outros textos:\n${inp.ocr.map((o) => `[${o.time.toFixed(1)}s] ${o.text}`).join("\n")}` : inp.ocr ? "\nO OCR local não encontrou texto legível nos quadros." : "",
       inp.instructions ? `\nPreferência do usuário (apenas tom/estilo): ${JSON.stringify(inp.instructions.slice(0, 500))}` : "",
       "\nAvalie cada critério de 0 a 10 com pontos fortes, fracos e melhorias concretas. Use tempos em segundos. Chame a ferramenta submit_analysis.",
     ].join("\n");
     const { data, model } = await callStructured({
       system: SYSTEM_BASE, text, images, toolName: "submit_analysis", toolDescription: "Entrega a análise estruturada do vídeo", schema: AnalysisSchema, signal: inp.signal,
     });
-    const clampR = (r: typeof data.ratings.hook) => ({ ...r, score: Math.max(0, Math.min(10, r.score)) });
+    // modelos menores às vezes respondem na escala 0–100: normaliza para 0–10
+    const clampR = (r: typeof data.ratings.hook) => ({ ...r, score: Math.max(0, Math.min(10, r.score > 10 ? r.score / 10 : r.score)) });
     const r = data.ratings;
-    return { analysis: { ...data, engine: "ai", model, ratings: { hook: clampR(r.hook), clarity: clampR(r.clarity), pacing: clampR(r.pacing), retention: clampR(r.retention), interest: clampR(r.interest), shareability: clampR(r.shareability) } } };
+    // OCR local é a fonte autoritativa do texto na tela (a IA não pode "inventar" textos); sem OCR, vale o que a IA leu
+    const onScreenText = inp.ocr ? inp.ocr.map((o) => ({ time: o.time, text: o.text })) : data.onScreenText;
+    return { analysis: { ...data, onScreenText, engine: "ai", model, ratings: { hook: clampR(r.hook), clarity: clampR(r.clarity), pacing: clampR(r.pacing), retention: clampR(r.retention), interest: clampR(r.interest), shareability: clampR(r.shareability) } } };
   } catch (e) {
     if (inp.signal?.aborted) throw e;
     return { analysis: localAnalysis(inp), warning: `A análise por IA falhou (${e instanceof Error ? e.message : "erro"}). Usando o motor local básico; tente "Reanalisar".` };
