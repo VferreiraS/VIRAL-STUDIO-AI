@@ -10,7 +10,7 @@ export function Thumb({ p, className = "" }: { p: Pick<ProjectSummary, "id" | "f
     <div className={`relative overflow-hidden bg-ink-800 ${className}`}>
       {p.files.thumb ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={`/api/projects/${p.id}/media/thumb`} alt="" loading="lazy" className="h-full w-full object-cover" />
+        <img src={`/api/projects/${p.id}/media/thumb`} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
       ) : (
         <div className="grid h-full w-full place-items-center text-fg-mute"><Film className="h-6 w-6" /></div>
       )}

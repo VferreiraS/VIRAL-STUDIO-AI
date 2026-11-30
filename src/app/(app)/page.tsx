@@ -34,7 +34,7 @@ export default async function Dashboard() {
       </header>
 
       {missing.length > 0 && (
-        <Link href="/settings#integracoes" className="flex items-start gap-3 rounded-xl border border-iris/30 bg-iris/10 px-4 py-3 text-sm text-fg-dim transition hover:bg-iris/15">
+        <Link href="/profile#integracoes" className="flex items-start gap-3 rounded-xl border border-iris/30 bg-iris/10 px-4 py-3 text-sm text-fg-dim transition hover:bg-iris/15">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-iris" />
           <span><b className="text-fg">Modo parcial:</b> {missing.join(" e ")} não {missing.length > 1 ? "estão configuradas" : "está configurada"} neste servidor. Medições do FFmpeg e limpeza de metadados funcionam normalmente; análise criativa depende das APIs externas. <u className="underline-offset-2">Ver como ativar</u></span>
         </Link>
@@ -64,7 +64,7 @@ export default async function Dashboard() {
           <div className="card card-pad !p-4 mt-3 flex items-center gap-3">
             <Layers className="h-4 w-4 text-fg-mute" />
             <div className="min-w-0 flex-1 text-sm"><span className="num font-semibold">{stats.inProgress}</span> <span className="text-fg-dim">em andamento</span> · <span className="num font-semibold">{stats.total}</span> <span className="text-fg-dim">projetos no total</span></div>
-            <Link href="/settings" className="text-xs text-fg-mute underline underline-offset-2 hover:text-fg">Retenção</Link>
+            <Link href="/profile" className="inline-flex min-h-[44px] items-center px-2 text-xs text-fg-mute underline underline-offset-2 hover:text-fg">Retenção</Link>
           </div>
         </div>
       </section>
@@ -77,7 +77,7 @@ export default async function Dashboard() {
       )}
 
       <section className="animate-rise">
-        <div className="mb-2.5 flex items-center justify-between"><h2 className="eyebrow">Últimas análises</h2><Link href="/projects" className="flex items-center gap-1 text-xs text-fg-mute hover:text-fg">Ver todos <ArrowRight className="h-3 w-3" /></Link></div>
+        <div className="mb-2.5 flex items-center justify-between"><h2 className="eyebrow">Últimas análises</h2><Link href="/projects" className="flex min-h-[44px] items-center gap-1 px-1 text-xs text-fg-mute hover:text-fg">Ver todos <ArrowRight className="h-3 w-3" /></Link></div>
         <div className="card p-1.5">
           {recent.length ? recent.map((p) => <ProjectRow key={p.id} p={p} />) : (
             <Empty icon={<Film className="h-6 w-6" />} title="Nenhuma análise ainda">Envie seu primeiro vídeo acima. Em poucos minutos você recebe nota, títulos, legendas e a versão sem metadados privados.</Empty>

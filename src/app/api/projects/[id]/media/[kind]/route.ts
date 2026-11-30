@@ -43,6 +43,7 @@ export const GET = authed<{ id: string; kind: string }>(async (req: NextRequest,
     "Cache-Control": "private, max-age=0, must-revalidate",
     "X-Content-Type-Options": "nosniff",
   };
+  if (params.kind === "thumb" || params.kind === "frame") headers["Cache-Control"] = "private, max-age=86400";
   if (u.searchParams.get("download")) headers["Content-Disposition"] = `attachment; filename="${dlName}"`;
 
   const range = req.headers.get("range")?.match(/^bytes=(\d*)-(\d*)$/);

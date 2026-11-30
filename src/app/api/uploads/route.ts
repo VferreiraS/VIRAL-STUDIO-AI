@@ -8,6 +8,18 @@ import { ensureDir, newId, paths } from "@/server/storage";
 
 const Body = z.object({ filename: z.string().min(1).max(260), size: z.number().int().positive() });
 
+/** Envios inacabados do usuário — permite retomar do byte certo após interrupção (Safari suspenso, rede caiu). */
+export const GET = authed(async (_req, { user }) => {
+  const rows = db().prepare("SELECT id, filename, size, created_at FROM uploads WHERE user_id=? AND status='uploading' ORDER BY created_at DESC LIMIT 10").all(user.id) as { id: string; filename: string; size: number; created_at: number }[];
+  const pending = rows
+    .map((r) => {
+      const f = paths.upload(user.id, r.id);
+      return { id: r.id, filename: r.filename, size: r.size, received: fs.existsSync(f) ? fs.statSync(f).size : 0, createdAt: r.created_at };
+    })
+    .filter((r) => r.received < r.size);
+  return json({ pending });
+});
+
 export const POST = authed(async (req, { user }) => {
   const b = Body.parse(await readJson(req));
   let ext: string;

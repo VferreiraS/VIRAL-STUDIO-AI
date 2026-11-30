@@ -10,6 +10,7 @@ import { fullReport } from "@/lib/package-text";
 import { Dialog, Spinner, StatusBadge } from "./ui/primitives";
 import { CopyButton } from "./copy-button";
 import { useToast } from "./toast";
+import { haptic } from "@/lib/haptics";
 import { Processing } from "./results/processing";
 import { PlayerHandle, VideoCompare } from "./results/video-compare";
 import { CriteriaGrid, ScoreHeader, TopImprovements } from "./results/score-section";
@@ -41,8 +42,15 @@ export function ProjectView({ initial, rules }: { initial: ProjectDTO; rules: Ru
     const t = setInterval(() => { if (!document.hidden) void refresh(); }, 1500);
     return () => clearInterval(t);
   }, [active, refresh]);
+  useEffect(() => { // volta do segundo plano / reconexão: busca o estado real no servidor na hora
+    const go = () => { if (!document.hidden) void refresh(); };
+    document.addEventListener("visibilitychange", go);
+    window.addEventListener("pageshow", go);
+    window.addEventListener("online", go);
+    return () => { document.removeEventListener("visibilitychange", go); window.removeEventListener("pageshow", go); window.removeEventListener("online", go); };
+  }, [refresh]);
   useEffect(() => {
-    if (prevStatus.current !== p.status && p.status === "done") { toast("Análise concluída!"); router.refresh(); }
+    if (prevStatus.current !== p.status && p.status === "done") { haptic("success"); toast("Análise concluída!"); router.refresh(); }
     prevStatus.current = p.status;
   }, [p.status, toast, router]);
   useEffect(() => { if (!p.platforms.includes(platformId)) setPlatformId(p.platforms[0]); }, [p.platforms, platformId]);
@@ -109,7 +117,7 @@ export function ProjectView({ initial, rules }: { initial: ProjectDTO; rules: Ru
       {p.warnings.length > 0 && (
         <div className="space-y-2">
           {p.warnings.map((w) => <div key={w} className="flex items-start gap-3 rounded-xl border border-warn/25 bg-warn/[0.07] px-4 py-3 text-sm text-fg-dim"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" />{w}</div>)}
-          {p.analysis?.engine === "local" && <Link href="/settings#integracoes" className="inline-flex items-center gap-1.5 text-xs text-iris underline-offset-2 hover:underline"><Sparkles className="h-3 w-3" />Como ativar a análise por IA</Link>}
+          {p.analysis?.engine === "local" && <Link href="/profile#integracoes" className="inline-flex items-center gap-1.5 text-xs text-iris underline-offset-2 hover:underline"><Sparkles className="h-3 w-3" />Como ativar a análise por IA</Link>}
         </div>
       )}
       {!ready ? <div className="card card-pad text-sm text-fg-dim">Os resultados deste projeto estão incompletos. Use “Reanalisar”.</div> : (

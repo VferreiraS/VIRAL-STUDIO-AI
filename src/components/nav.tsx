@@ -1,14 +1,16 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FolderKanban, LayoutDashboard, LogOut, Plus, Settings } from "lucide-react";
+import { FolderKanban, History, LayoutDashboard, LogOut, Plus, UserRound } from "lucide-react";
+import { haptic } from "@/lib/haptics";
 import { api, cn } from "@/lib/format";
 
 const items = [
   { href: "/", label: "Início", icon: LayoutDashboard },
   { href: "/projects", label: "Projetos", icon: FolderKanban },
-  { href: "/new", label: "Novo", icon: Plus, cta: true },
-  { href: "/settings", label: "Ajustes", icon: Settings },
+  { href: "/new", label: "Novo vídeo", icon: Plus, cta: true },
+  { href: "/history", label: "Histórico", icon: History },
+  { href: "/profile", label: "Perfil", icon: UserRound },
 ];
 const active = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
@@ -38,7 +40,7 @@ export function Sidebar({ name, email }: { name: string; email: string }) {
       <nav className="mt-6 flex flex-col gap-1" aria-label="Principal">
         {items.filter((i) => !i.cta).map((i) => (
           <Link key={i.href} href={i.href} aria-current={active(path, i.href) ? "page" : undefined} className={cn("flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-sm transition", active(path, i.href) ? "bg-white/[0.07] text-fg" : "text-fg-dim hover:bg-white/[0.04] hover:text-fg")}>
-            <i.icon className={cn("h-[18px] w-[18px]", active(path, i.href) && "text-ember")} /> {i.label === "Ajustes" ? "Configurações" : i.label}
+            <i.icon className={cn("h-[18px] w-[18px]", active(path, i.href) && "text-ember")} /> {i.label}
           </Link>
         ))}
       </nav>
@@ -54,19 +56,19 @@ export function Sidebar({ name, email }: { name: string; email: string }) {
 export function BottomNav() {
   const path = usePathname();
   return (
-    <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-ink-950/90 backdrop-blur-xl lg:hidden bottom-safe">
-      <ul className="mx-auto grid max-w-md grid-cols-4 px-2 pt-1.5">
+    <nav aria-label="Principal" className="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.09] bg-ink-950/85 backdrop-blur-2xl backdrop-saturate-150 lg:hidden">
+      <ul className="mx-auto grid max-w-lg grid-cols-5 px-1 pt-1">
         {items.map((i) => {
           const on = active(path, i.href);
           return (
             <li key={i.href}>
-              <Link href={i.href} aria-current={on ? "page" : undefined} className="flex min-h-[54px] flex-col items-center justify-center gap-0.5 text-[11px]">
+              <Link href={i.href} onClick={() => haptic("light")} aria-label={i.label} aria-current={on ? "page" : undefined} className="nav-item flex min-h-[56px] flex-col items-center justify-center gap-[3px] text-[10.5px] font-medium">
                 {i.cta ? (
-                  <span className="grid h-10 w-10 -translate-y-2 place-items-center rounded-2xl text-[#1a0d08] shadow-lg" style={{ background: "linear-gradient(135deg,#ff6a45,#ffb547)", boxShadow: "0 10px 24px -8px rgba(255,90,60,.7)" }}><i.icon className="h-5 w-5" strokeWidth={2.6} /></span>
+                  <span className="nav-cta grid h-[46px] w-[46px] -translate-y-3 place-items-center rounded-[16px] text-[#1a0d08] transition active:scale-90" style={{ background: "linear-gradient(135deg,#ff6a45,#ffb547)", boxShadow: "0 10px 26px -8px rgba(255,90,60,.8), 0 0 0 4px rgb(9 8 13 / .9)" }}><i.icon className="h-6 w-6" strokeWidth={2.8} /></span>
                 ) : (
-                  <i.icon className={cn("h-[22px] w-[22px]", on ? "text-ember" : "text-fg-mute")} />
+                  <i.icon className={cn("h-[24px] w-[24px] transition", on ? "text-ember" : "text-fg-mute")} strokeWidth={on ? 2.4 : 1.9} />
                 )}
-                <span className={cn(i.cta ? "-mt-1.5" : "", on ? "text-fg" : "text-fg-mute")}>{i.label}</span>
+                <span className={cn("nav-label", i.cta && "-mt-2.5", on || i.cta ? "text-fg" : "text-fg-mute")}>{i.label}</span>
               </Link>
             </li>
           );

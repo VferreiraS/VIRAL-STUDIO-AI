@@ -27,3 +27,12 @@ Senhas bcrypt; sessão em cookie httpOnly/SameSite com hash no banco; rate limit
 
 ## Testes
 `npm test` (unitários) · `BASE=http://localhost:3000 node tests/e2e.mjs` (API ponta a ponta; `EXPECT_AI=1` com `node tests/mock-ai.mjs` simulando as APIs) · `node tests/ui-smoke.cjs [mobile]` (Playwright).
+
+## iPhone 14 (alvo principal)
+- **Navegação inferior** com 5 áreas (Início · Projetos · **Novo vídeo** · Histórico · Perfil), safe areas, alvos ≥ 44 pt, inputs de 16 px (sem zoom do Safari), bottom sheets, retrato e paisagem.
+- **Upload**: botão *Galeria de Fotos* (`accept="video/*"`) e *Arquivos · iCloud Drive* (extensões explícitas); envio em blocos de 4 MB (testado até ~2 GB com RAM do servidor estável), Wake Lock, espera automática da rede e retomada do byte exato; “Pausar e sair” guarda o progresso no servidor e o cartão “Envio interrompido” permite retomar mesmo após fechar o Safari.
+- **Processamento 100% no servidor**; ao voltar do segundo plano a tela se atualiza na hora (`visibilitychange`/`pageshow`/`online`).
+- **PWA**: manifest (standalone, ícones incl. maskable, atalhos), splash do iPhone 14, Service Worker (cache de assets estáticos, página offline, nunca cacheia `/api`). Instalação: Safari → Compartilhar → Adicionar à Tela de Início (guia no Perfil).
+- **Saída**: baixar o MP4 processado (nome ASCII) ou *Salvar nas Fotos / Compartilhar* (Web Share, até 250 MB).
+- Atrás de proxy reverso, libere corpos de ≥ 5 MB (`client_max_body_size`) e timeouts de ≥ 60 s.
+- Teste: `node tests/iphone.cjs` (Chromium emulando iPhone 14). Safari/WebKit real não roda no ambiente de CI usado aqui.
