@@ -1,0 +1,25 @@
+{
+  "name": "Viral Studio AI",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": {}
+  },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y ffmpeg perl && npm ci && npm run build",
+  "containerEnv": {
+    "ALLOW_REGISTRATION": "first",
+    "DATA_DIR": "/workspaces/viral-studio-ai/data"
+  },
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "Viral Studio AI",
+      "onAutoForward": "notify",
+      "visibility": "private"
+    }
+  },
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["README.md"]
+    }
+  }
+}

@@ -41,3 +41,12 @@ Safari → abra o endereço → **Compartilhar** → **Adicionar à Tela de Iní
 - **Login não "gruda" no iPhone**: você abriu por `http://`. Use o endereço `https://` do túnel/domínio.
 - **Upload grande falha**: proxy com limite de corpo/tempo; libere ≥ 5 MB por requisição (o app envia em blocos de 4 MB).
 - **Transcrição lenta**: use `WHISPER_MODEL=tiny` ou `base`, ou uma API de transcrição.
+
+## D) GitHub Codespaces (sem computador, pelo navegador do iPhone)
+1. No repositório no GitHub, toque em **Code → Codespaces → Create codespace on main**.
+2. Aguarde a instalação (FFmpeg, dependências e build rodam sozinhos; pode levar alguns minutos na primeira vez).
+3. No terminal do Codespace, rode: `npm start` (o site sobe na porta 3000).
+4. Abra a aba **Ports**, clique com o botão direito em 3000 e escolha **Port Visibility → Private** (só você acessa), depois **Open in Browser**. O endereço é HTTPS, do tipo `https://<nome>-3000.app.github.dev`.
+5. No Safari do iPhone, use Compartilhar → Adicionar à Tela de Início.
+
+Limitações: o Codespace para quando fica parado por um tempo e a cota gratuita do GitHub é limitada. O endereço muda se você recriar o Codespace. Para uso permanente, use um servidor ou a Railway/Render.
