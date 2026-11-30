@@ -6,8 +6,8 @@ Você precisa de uma máquina ligada que o iPhone alcance por **HTTPS** (o Safar
 ## A) Testar hoje — seu computador + túnel HTTPS (≈ 10 min)
 Requisitos no computador: Node 20+, FFmpeg (`brew install ffmpeg` / `winget install ffmpeg` / `apt install ffmpeg`), Git.
 ```bash
-git clone -b claude/viral-studio-ai-niy6fi https://github.com/VferreiraS/ESTOQUE-99.git
-cd ESTOQUE-99/viral-studio
+git clone https://github.com/VferreiraS/VIRAL-STUDIO-AI.git
+cd VIRAL-STUDIO-AI
 npm install && npm run build
 ALLOW_REGISTRATION=first npm start          # sobe em http://localhost:3000
 ```
@@ -20,14 +20,14 @@ O endereço muda a cada vez e só funciona com o computador ligado. Alternativa 
 2. Aponte um domínio (registro A) para o IP do servidor.
 3. No servidor:
 ```bash
-git clone -b claude/viral-studio-ai-niy6fi https://github.com/VferreiraS/ESTOQUE-99.git && cd ESTOQUE-99/viral-studio
+git clone https://github.com/VferreiraS/VIRAL-STUDIO-AI.git && cd VIRAL-STUDIO-AI
 cp .env.example .env            # opcional: coloque chaves de IA (ANTHROPIC_API_KEY ou OPENAI_COMPAT_*)
 DOMAIN=app.seudominio.com docker compose up -d --build
 ```
 O Caddy obtém o certificado HTTPS sozinho. Abra `https://app.seudominio.com` no iPhone. Dados (banco, vídeos, modelos) ficam no volume `viral-data` — faça backup dele.
 
 ## C) Plataformas que constroem a partir do GitHub (Railway, Render, Fly.io…)
-Aponte para este repositório/branch, **diretório raiz `viral-studio`** (usa o `Dockerfile`), adicione um **volume persistente montado em `/data`**, porta `3000`, verificação de saúde `/api/health`. Elas já entregam HTTPS. Procure um plano com disco persistente e ≥ 2 GB de RAM; as telas dessas plataformas mudam com frequência.
+Aponte para este repositório (branch `main`; o diretório raiz é a raiz do repositório e usa o `Dockerfile`), adicione um **volume persistente montado em `/data`**, porta `3000`, verificação de saúde `/api/health`. Elas já entregam HTTPS. Procure um plano com disco persistente e ≥ 2 GB de RAM; as telas dessas plataformas mudam com frequência.
 
 ## Instalar no iPhone
 Safari → abra o endereço → **Compartilhar** → **Adicionar à Tela de Início**. Abra pelo ícone.

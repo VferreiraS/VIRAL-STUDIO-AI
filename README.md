@@ -4,7 +4,6 @@ Análise e otimização de vídeos para Instagram/Facebook Reels, TikTok e YouTu
 
 ## Executar
 ```bash
-cd viral-studio
 cp .env.example .env.local     # preencha as chaves (opcional, veja abaixo)
 npm install
 npm run build && npm start      # http://localhost:3000   (dev: npm run dev)
