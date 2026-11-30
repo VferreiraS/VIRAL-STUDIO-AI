@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09080d">
+<meta name="description" content="Viral Studio AI: análise e otimização de vídeos para Reels, TikTok e Shorts.">
+<title>Viral Studio AI</title>
+<style>
+  :root { color-scheme: dark; --bg:#09080d; --card:#0e0d14; --fg:#f4f2f8; --dim:#b4b1c0; --mute:#7d7a8c; --ember:#ff6a45; --amber:#ffb547; --line:rgba(255,255,255,.09); }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  main { max-width:760px; margin:0 auto; padding:32px 20px calc(48px + env(safe-area-inset-bottom)); }
+  .logo { font-weight:700; letter-spacing:-.01em; font-size:18px; }
+  .logo span { color:var(--mute); font-weight:400; }
+  h1 { font-size:clamp(30px,6vw,44px); line-height:1.1; letter-spacing:-.02em; margin:36px 0 14px; }
+  .grad { background:linear-gradient(100deg,#fff 20%,var(--amber) 45%,var(--ember) 60%,#fff 85%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  p.lead { color:var(--dim); font-size:18px; margin:0 0 28px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.14em; color:var(--mute); margin:40px 0 14px; font-weight:600; }
+  ul.feat { list-style:none; padding:0; margin:0; display:grid; gap:10px; }
+  ul.feat li { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px; color:var(--dim); }
+  ul.feat strong { color:var(--fg); font-weight:600; display:block; margin-bottom:2px; }
+  .notice { border:1px solid rgba(255,181,71,.35); background:rgba(255,181,71,.08); border-radius:16px; padding:16px 18px; color:var(--dim); font-size:15px; }
+  .notice b { color:var(--fg); }
+  .btns { display:grid; gap:10px; margin-top:8px; }
+  a.btn { display:flex; align-items:center; justify-content:center; min-height:52px; border-radius:14px; text-decoration:none; font-weight:600; border:1px solid var(--line); color:var(--fg); background:var(--card); padding:0 18px; text-align:center; }
+  a.btn.primary { background:linear-gradient(135deg,var(--ember),var(--amber)); color:#1a0d08; border:0; }
+  ol.steps { padding-left:22px; color:var(--dim); margin:0; }
+  ol.steps li { margin:8px 0; }
+  code { font-family:ui-monospace,Menlo,monospace; font-size:14px; background:#17161f; padding:2px 6px; border-radius:6px; color:var(--fg); }
+  footer { margin-top:48px; color:var(--mute); font-size:13px; border-top:1px solid var(--line); padding-top:18px; }
+  @media (min-width:640px) { .btns { grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">Viral Studio AI <span>· estúdio de vídeos para redes sociais</span></div>
+
+  <h1><span class="grad">Do vídeo bruto ao post pronto</span> para Reels, TikTok e Shorts.</h1>
+  <p class="lead">Envie um vídeo e receba análise do conteúdo inteiro, uma pontuação com critérios transparentes, títulos, legendas, hashtags e CTAs por plataforma, e uma versão sem metadados privados (localização, aparelho, datas).</p>
+
+  <div class="notice"><b>Esta página é só a apresentação.</b> A análise de vídeos roda num servidor (FFmpeg, processamento em segundo plano e banco de dados), e o GitHub Pages não executa servidores. O app completo é acessado pelos caminhos abaixo.</div>
+
+  <h2>O que o app faz</h2>
+  <ul class="feat">
+    <li><strong>Upload pelo iPhone</strong>Galeria de Fotos ou app Arquivos (iCloud Drive), com envio em partes e retomada após interrupções.</li>
+    <li><strong>Análise real</strong>Cenas, volume, silêncio, quadros-chave, texto na tela (OCR) e transcrição da fala.</li>
+    <li><strong>Viral Potential Score</strong>Nota de 0 a 100 com 8 critérios explicados. É uma estimativa de preparo, não uma previsão de viralização.</li>
+    <li><strong>Limpeza de metadados</strong>Remove GPS, dados do aparelho e datas, e confere o resultado com FFprobe e ExifTool. Direitos autorais são preservados.</li>
+    <li><strong>Conteúdo por plataforma</strong>Títulos, legendas, hashtags, tags e CTAs específicos para Instagram Reels, TikTok, YouTube Shorts e Facebook Reels.</li>
+  </ul>
+
+  <h2>Como acessar o app</h2>
+  <ol class="steps">
+    <li><strong>GitHub Codespaces (sem computador):</strong> no repositório, toque em <code>Code → Codespaces → Create codespace</code>, depois rode <code>npm start</code> no terminal e abra a porta 3000 pelo painel <em>Ports</em>.</li>
+    <li><strong>Servidor próprio ou Railway/Render:</strong> use o <code>Dockerfile</code> do repositório, com um volume em <code>/data</code>. Detalhes em <code>docs/DEPLOY.md</code>.</li>
+    <li>No iPhone, abra o link no Safari, toque em Compartilhar e depois em <em>Adicionar à Tela de Início</em>.</li>
+  </ol>
+
+  <h2>Links</h2>
+  <div class="btns">
+    <a class="btn primary" href="https://github.com/VferreiraS/VIRAL-STUDIO-AI">Código no GitHub</a>
+    <a class="btn" href="https://github.com/VferreiraS/VIRAL-STUDIO-AI/blob/main/docs/DEPLOY.md">Guia de publicação</a>
+  </div>
+
+  <footer>Viral Studio AI · Estimativas de desempenho não garantem alcance. Política de privacidade completa no app.</footer>
+</main>
+</body>
+</html>
