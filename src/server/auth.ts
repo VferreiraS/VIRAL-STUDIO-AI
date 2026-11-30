@@ -23,6 +23,13 @@ export const DEFAULT_SETTINGS: UserSettings = {
 
 const sha = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
 
+/** Cadastro liberado? Em modo "first", só enquanto não existe nenhum usuário (o dono cria a conta e o servidor fecha sozinho). */
+export function registrationOpen(): boolean {
+  if (config.registration === "closed") return false;
+  if (config.registration === "open") return true;
+  return (db().prepare("SELECT COUNT(*) c FROM users").get() as { c: number }).c === 0;
+}
+
 export function validatePassword(pw: string) {
   if (pw.length < 10) return "A senha precisa ter pelo menos 10 caracteres";
   if (pw.length > 200) return "Senha longa demais";

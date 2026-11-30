@@ -1,13 +1,12 @@
 import { z } from "zod";
 import { open, readJson, HttpError, json } from "@/server/http";
-import { createUser, rateLimit, startSession, validatePassword } from "@/server/auth";
-import { config } from "@/server/config";
+import { createUser, rateLimit, registrationOpen, startSession, validatePassword } from "@/server/auth";
 import { db } from "@/server/db";
 
 const Body = z.object({ name: z.string().trim().min(2, "Informe seu nome").max(80), email: z.string().trim().toLowerCase().email("E-mail inválido").max(160), password: z.string(), consent: z.literal(true, { errorMap: () => ({ message: "É necessário aceitar a Política de Privacidade" }) }) });
 
 export const POST = open(async (req) => {
-  if (!config.allowRegistration) throw new HttpError(403, "Cadastros estão desativados neste servidor.");
+  if (!registrationOpen()) throw new HttpError(403, "Cadastros estão fechados neste servidor. Peça ao administrador.");
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0] ?? "local";
   if (!rateLimit(`reg:${ip}`, 10, 60 * 60_000)) throw new HttpError(429, "Muitas tentativas. Tente novamente mais tarde.");
   const b = Body.parse(await readJson(req));

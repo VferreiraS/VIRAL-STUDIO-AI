@@ -1,0 +1,31 @@
+# Servidor 24 h com HTTPS automático (Caddy + Let's Encrypt):
+#   1) aponte o DNS do seu domínio para o IP do servidor  2) DOMAIN=app.seudominio.com docker compose up -d --build
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATA_DIR: /data
+      ALLOW_REGISTRATION: first          # só o 1º cadastro é aceito; depois fecha sozinho
+      WHISPER_MODEL: ${WHISPER_MODEL:-base}
+    env_file:
+      - path: .env                       # opcional: ANTHROPIC_API_KEY, OPENAI_COMPAT_*, TRANSCRIBE_*…
+        required: false
+    volumes:
+      - viral-data:/data
+    expose: ["3000"]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?defina DOMAIN, ex.: DOMAIN=app.seudominio.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+volumes:
+  viral-data:
+  caddy_data:
+  caddy_config:

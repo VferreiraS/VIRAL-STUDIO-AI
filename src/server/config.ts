@@ -12,7 +12,8 @@ export const config = {
   userQuotaBytes: num(process.env.USER_QUOTA_MB, 10240) * 1024 * 1024,
   chunkBytes: 8 * 1024 * 1024,
   workerConcurrency: Math.min(4, num(process.env.WORKER_CONCURRENCY, 1)),
-  allowRegistration: (process.env.ALLOW_REGISTRATION ?? "true") !== "false",
+  /** open = qualquer um se cadastra · first = só o 1º usuário (recomendado ao publicar) · closed = ninguém */
+  registration: ((v) => (v === "false" || v === "closed" ? "closed" : v === "first" ? "first" : "open"))(process.env.ALLOW_REGISTRATION ?? "true") as "open" | "first" | "closed",
   defaultRetentionDays: Number(process.env.DEFAULT_RETENTION_DAYS ?? 30),
   ffmpeg: process.env.FFMPEG_PATH || "ffmpeg",
   ffprobe: process.env.FFPROBE_PATH || "ffprobe",
